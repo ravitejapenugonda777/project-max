@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Expected: AMT-001 (JPY amount with decimals). Synthetic test message. All names, BICs, IBANs and addresses are invented or published examples. -->
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08">
+  <FIToFICstmrCdtTrf>
+    <GrpHdr>
+      <MsgId>PMX-20261218-0001</MsgId>
+      <CreDtTm>2026-12-18T09:30:00+00:00</CreDtTm>
+      <NbOfTxs>1</NbOfTxs>
+      <SttlmInf>
+        <SttlmMtd>INDA</SttlmMtd>
+      </SttlmInf>
+    </GrpHdr>
+    <CdtTrfTxInf>
+      <PmtId>
+        <InstrId>PMX-INSTR-0001</InstrId>
+        <EndToEndId>INV-2026-0457</EndToEndId>
+        <UETR>8a562c67-ca16-48ba-b074-65581be6f001</UETR>
+      </PmtId>
+      <IntrBkSttlmAmt Ccy="JPY">1250000.50</IntrBkSttlmAmt>
+      <IntrBkSttlmDt>2026-12-18</IntrBkSttlmDt>
+      <ChrgBr>SHAR</ChrgBr>
+      <InstgAgt>
+        <FinInstnId>
+          <BICFI>AAAAGB2LXXX</BICFI>
+        </FinInstnId>
+      </InstgAgt>
+      <InstdAgt>
+        <FinInstnId>
+          <BICFI>BBBBDEFFXXX</BICFI>
+        </FinInstnId>
+      </InstdAgt>
+      <Dbtr>
+        <Nm>Northwind Trading Ltd</Nm>
+        <PstlAdr>
+          <StrtNm>Example Street</StrtNm>
+          <BldgNb>12</BldgNb>
+          <PstCd>WA1 1AA</PstCd>
+          <TwnNm>Warrington</TwnNm>
+          <Ctry>GB</Ctry>
+        </PstlAdr>
+      </Dbtr>
+      <DbtrAcct>
+        <Id>
+          <IBAN>GB82WEST12345698765432</IBAN>
+        </Id>
+      </DbtrAcct>
+      <DbtrAgt>
+        <FinInstnId>
+          <BICFI>AAAAGB2LXXX</BICFI>
+        </FinInstnId>
+      </DbtrAgt>
+      <CdtrAgt>
+        <FinInstnId>
+          <BICFI>BBBBDEFFXXX</BICFI>
+        </FinInstnId>
+      </CdtrAgt>
+      <Cdtr>
+        <Nm>Contoso Maschinenbau GmbH</Nm>
+        <PstlAdr>
+          <StrtNm>Beispielstrasse</StrtNm>
+          <BldgNb>5</BldgNb>
+          <PstCd>60311</PstCd>
+          <TwnNm>Frankfurt am Main</TwnNm>
+          <Ctry>DE</Ctry>
+        </PstlAdr>
+      </Cdtr>
+      <CdtrAcct>
+        <Id>
+          <IBAN>DE89370400440532013000</IBAN>
+        </Id>
+      </CdtrAcct>
+      <RmtInf>
+        <Ustrd>Invoice INV-2026-0457</Ustrd>
+      </RmtInf>
+    </CdtTrfTxInf>
+  </FIToFICstmrCdtTrf>
+</Document>
