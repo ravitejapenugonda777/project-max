@@ -5,7 +5,11 @@ An open-source validator for ISO 20022 payment messages. It checks a cross-borde
 ```
 $ project-max validate samples/pacs008/err-multiple.xml
 
-samples/pacs008/err-multiple.xml (pacs.008.001.08): INVALID - 4 errors, 0 warnings
+samples/pacs008/err-multiple.xml (pacs.008.001.08): INVALID - 5 errors, 0 warnings
+
+ERROR   GRP-001    /Document/FIToFICstmrCdtTrf/GrpHdr/NbOfTxs
+        Number of transactions is "2"; CBPR+ allows exactly one transaction per pacs.008.
+        Fix: Set GrpHdr/NbOfTxs to 1 and send each payment as its own message.
 
 ERROR   GRP-002    /Document/FIToFICstmrCdtTrf/GrpHdr/SttlmInf/SttlmMtd
         Settlement method "CLRG" is not used in CBPR+; CLRG means settlement through a
@@ -29,7 +33,7 @@ Payment messages that fail validation are rejected, delayed or sent to manual re
 Version 0.1 (in progress) runs three layers:
 
 1. **Parse and type check**: well-formed XML, the right message type, no DOCTYPE (protects against XML entity attacks).
-2. **Schema check** against the official ISO 20022 XSD (switches on when the XSD is added).
+2. **Schema check** against the official ISO 20022 XSD from iso20022.org: element names, order, mandatory fields, lengths and formats.
 3. **15 market and business rules**: one transaction per message, settlement method, UETR format, charge bearer, agents, BIC and IBAN checks, currency decimals, structured addresses and country codes.
 
 See [docs/rules.md](docs/rules.md) for every rule and its source.

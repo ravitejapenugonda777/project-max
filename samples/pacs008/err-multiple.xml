@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Expected: GRP-001, GRP-002, AGT-001, CTRY-001 (several errors at once). Synthetic test message. All names, BICs, IBANs and addresses are invented or published examples. -->
+<!-- Expected: GRP-001, GRP-002, AGT-001, CTRY-001 and SCHEMA-001 (several errors at once). Synthetic test message. All names, BICs, IBANs and addresses are invented or published examples. -->
 <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08">
   <FIToFICstmrCdtTrf>
     <GrpHdr>

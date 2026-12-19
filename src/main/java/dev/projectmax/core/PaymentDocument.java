@@ -50,6 +50,11 @@ public final class PaymentDocument {
         }
     }
 
+    /** True when the Document element is the file's root, with no envelope around it. */
+    public boolean isWholeFile() {
+        return root == root.getOwnerDocument().getDocumentElement();
+    }
+
     /** The ISO 20022 Document element. */
     public Element root() {
         return root;

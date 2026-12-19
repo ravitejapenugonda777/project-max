@@ -7,7 +7,7 @@ Run `project-max rules` to print the list the code actually uses.
 ## Layers
 
 1. **Parse and type check** (`PARSE-001`, `MSG-001`): the input must be well-formed XML and a pacs.008.001.08 message. DOCTYPE declarations are refused for security.
-2. **Schema check** (`SCHEMA-001`): the message is checked against the official ISO 20022 XSD. Switched off (reported as `SCHEMA-000`, information only) until the XSD is added to `src/main/resources/xsd/`.
+2. **Schema check** (`SCHEMA-001`): the message is checked against the official ISO 20022 XSD in `src/main/resources/xsd/` (pacs.008.001.08; pacs.002.001.10 is stored for the reject explainer). This catches wrong element names and order, missing mandatory elements, lengths and formats. If the XSD is removed, the check reports `SCHEMA-000` (information only) and the other layers still run. Schema messages are still the parser's technical wording; plain-English versions of the common ones are planned for M1.
 3. **Market and business rules**: the table below.
 
 ## Rule list

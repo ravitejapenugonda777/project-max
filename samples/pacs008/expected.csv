@@ -2,8 +2,9 @@ file,expected_rule_ids
 valid-basic.xml,
 err-unstructured-address.xml,ADDR-001
 err-missing-town.xml,ADDR-002
-err-uetr-format.xml,TX-001
+err-uetr-format.xml,SCHEMA-001;TX-001
 err-iban-checksum.xml,ACC-001
 err-jpy-decimals.xml,AMT-001
 err-charge-bearer-slev.xml,TX-002
-err-multiple.xml,AGT-001;CTRY-001;GRP-001;GRP-002
+err-multiple.xml,AGT-001;CTRY-001;GRP-001;GRP-002;SCHEMA-001
+err-schema-order.xml,SCHEMA-001

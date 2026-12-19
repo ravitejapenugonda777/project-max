@@ -40,7 +40,7 @@ public final class Validator {
                     "Send a pacs.008.001.08 message, or use a validator for this message type.")));
         }
 
-        List<Finding> findings = new ArrayList<>(schemaCheck.check(document));
+        List<Finding> findings = new ArrayList<>(schemaCheck.check(document, xml));
         for (Rule rule : rules) {
             findings.addAll(rule.check(document));
         }

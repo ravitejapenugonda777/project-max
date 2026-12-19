@@ -15,6 +15,7 @@ import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.SchemaFactory;
 import javax.xml.validation.Validator;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
@@ -58,7 +59,12 @@ public final class SchemaCheck {
         return schema != null;
     }
 
-    public List<Finding> check(PaymentDocument document) {
+    /**
+     * Validates the message. When the input file is a bare Document, the original bytes are
+     * validated so line numbers match the file; an enveloped message is validated as its
+     * Document element alone.
+     */
+    public List<Finding> check(PaymentDocument document, byte[] original) {
         if (schema == null) {
             return List.of(new Finding("SCHEMA-000", Severity.INFO, "/",
                     "Schema check skipped: the XSD " + resource + " is not installed.",
@@ -70,7 +76,10 @@ public final class SchemaCheck {
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             validator.setErrorHandler(new Collector(findings));
-            validator.validate(new StreamSource(new StringReader(serialize(document))));
+            StreamSource source = document.isWholeFile()
+                    ? new StreamSource(new ByteArrayInputStream(original))
+                    : new StreamSource(new StringReader(serialize(document)));
+            validator.validate(source);
         } catch (SAXException | IOException | TransformerException e) {
             findings.add(new Finding(RULE_ID, Severity.ERROR, "/", "Schema check stopped: " + e.getMessage(),
                     "Fix the first schema error and validate again."));
@@ -96,7 +105,13 @@ public final class SchemaCheck {
         @Override public void fatalError(SAXParseException e) { add(e, Severity.ERROR); }
 
         private void add(SAXParseException e, Severity severity) {
-            String text = e.getMessage() == null ? "Schema violation" : e.getMessage().replaceFirst("^cvc-[\\w.-]+: ", "");
+            String raw = e.getMessage() == null ? "" : e.getMessage();
+            // The parser reports a bad value twice: the format rule it broke, then "the value is not valid".
+            // The second adds nothing, so it is dropped.
+            if (raw.startsWith("cvc-type.3.1.3") || raw.startsWith("cvc-complex-type.2.2")) {
+                return;
+            }
+            String text = raw.isEmpty() ? "Schema violation" : raw.replaceFirst("^cvc-[\\w.-]+: ", "");
             findings.add(new Finding(RULE_ID, severity, "line " + e.getLineNumber() + ", column " + e.getColumnNumber(),
                     text, "Check this element's name, order and format against the pacs.008.001.08 schema."));
         }
