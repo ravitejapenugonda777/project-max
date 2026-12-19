@@ -1,0 +1,9 @@
+# Render Blueprint: deploys the public demo as a free web service.
+# In Render: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: project-max
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true

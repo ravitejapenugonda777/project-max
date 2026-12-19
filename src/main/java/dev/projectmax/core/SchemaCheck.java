@@ -111,9 +111,9 @@ public final class SchemaCheck {
             if (raw.startsWith("cvc-type.3.1.3") || raw.startsWith("cvc-complex-type.2.2")) {
                 return;
             }
-            String text = raw.isEmpty() ? "Schema violation" : raw.replaceFirst("^cvc-[\\w.-]+: ", "");
+            SchemaMessages.Explained explained = SchemaMessages.explain(raw.isEmpty() ? "Schema violation" : raw);
             findings.add(new Finding(RULE_ID, severity, "line " + e.getLineNumber() + ", column " + e.getColumnNumber(),
-                    text, "Check this element's name, order and format against the pacs.008.001.08 schema."));
+                    explained.message(), explained.fix()));
         }
     }
 }

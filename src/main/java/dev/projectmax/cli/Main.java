@@ -4,6 +4,7 @@ import dev.projectmax.core.Rule;
 import dev.projectmax.core.ValidationReport;
 import dev.projectmax.core.Validator;
 import dev.projectmax.rules.Pacs008CbprRules;
+import dev.projectmax.web.WebServer;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -37,6 +38,7 @@ public final class Main {
         Validator validator = Pacs008CbprRules.validator();
         return switch (args[0]) {
             case "rules" -> listRules(validator);
+            case "serve" -> serve();
             case "validate" -> validate(validator, List.of(args).subList(1, args.length));
             default -> usage();
         };
@@ -73,6 +75,27 @@ public final class Main {
         return 0;
     }
 
+    /** Starts the demo web server on $PORT (default 8080) and keeps running. */
+    private static int serve() {
+        int port = 8080;
+        String fromEnv = System.getenv("PORT");
+        if (fromEnv != null && fromEnv.matches("\\d{1,5}")) {
+            port = Integer.parseInt(fromEnv);
+        }
+        try {
+            WebServer server = WebServer.start(port);
+            System.out.println("Project Max demo running on http://localhost:" + server.port());
+            Thread.currentThread().join();
+            return 0;
+        } catch (IOException e) {
+            System.err.println("Cannot start the web server: " + e.getMessage());
+            return 2;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return 0;
+        }
+    }
+
     private static int usage() {
         System.err.println("""
                 Project Max - ISO 20022 pacs.008 (CBPR+) validator
@@ -80,6 +103,7 @@ public final class Main {
                 Usage:
                   project-max validate <file.xml>... [--json]   check one or more messages
                   project-max rules                             list every rule
+                  project-max serve                             start the demo web page on $PORT (default 8080)
                 """);
         return 2;
     }

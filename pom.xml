@@ -27,6 +27,20 @@
 
     <build>
         <finalName>project-max</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- The sample messages ship inside the jar so the demo page can offer them. -->
+            <resource>
+                <directory>samples</directory>
+                <targetPath>samples</targetPath>
+                <includes>
+                    <include>**/*.xml</include>
+                    <include>**/*.csv</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

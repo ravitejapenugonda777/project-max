@@ -51,6 +51,27 @@ java -jar target/project-max.jar rules          # list every rule
 
 Exit code 0 means every message is valid, 1 means at least one has errors, 2 means a usage or file problem.
 
+## Web demo
+
+```bash
+java -jar target/project-max.jar serve          # http://localhost:8080
+```
+
+A one-page demo: paste a message or pick a sample and see every finding. The same server offers a JSON API:
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /api/validate` | Body: the XML message. Returns the report as JSON. Limit 1 MB. |
+| `GET /api/samples` | Lists the sample messages and the rules each one triggers |
+| `GET /api/samples/{file}.xml` | Returns one sample message |
+| `GET /health` | Returns `ok` |
+
+Messages are validated in memory and never stored or logged.
+
+### Deploy
+
+The repository includes a `Dockerfile` and a Render Blueprint (`render.yaml`). In Render, choose **New > Blueprint** and pick this repository; it deploys the demo as a free web service. Free services sleep after 15 minutes without traffic and take about a minute to wake.
+
 ## Design
 
 - **Rules decide, AI explains.** Every finding comes from a deterministic rule with a stable ID. Any future AI layer only explains findings and drafts next steps.

@@ -51,7 +51,7 @@ public final class ReportPrinter {
                 "\"fix\": " + quote(f.fix()))) + "}";
     }
 
-    static String quote(String value) {
+    public static String quote(String value) {
         StringBuilder out = new StringBuilder("\"");
         for (char c : value.toCharArray()) {
             switch (c) {
