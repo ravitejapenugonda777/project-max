@@ -70,6 +70,20 @@ class WebServerTest {
     }
 
     @Test
+    void explainsAPostedRejection() throws Exception {
+        String xml = Files.readString(Path.of("samples", "pacs002", "rejected-rr03.xml"));
+
+        HttpResponse<String> response = post("/api/explain-status", xml);
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("\"code\": \"RR03\""));
+        assertTrue(response.body().contains("MissingCreditorNameOrAddress"));
+        assertEquals(200, get("/reject").statusCode());
+        assertTrue(get("/api/reason-codes").body().contains("AC04"));
+        assertEquals(200, get("/api/status-samples/rejected-ac01.xml").statusCode());
+    }
+
+    @Test
     void rejectsAnEmptyBody() throws Exception {
         assertEquals(400, post("/api/validate", "").statusCode());
     }

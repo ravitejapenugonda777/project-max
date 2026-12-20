@@ -15,7 +15,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
   header { background: var(--ink); color: #fff; padding: 22px 24px 24px; }
-  nav { display: flex; gap: 18px; font-size: 15px; margin-bottom: 14px; }
+  nav { display: flex; gap: 18px; font-size: 15px; margin-bottom: 14px; flex-wrap: wrap; }
   nav a { color: #c9d3e8; text-decoration: none; padding-bottom: 2px; }
   nav a[aria-current="page"] { color: #fff; border-bottom: 2px solid #fff; }
   .learn { font-size: 14px; margin-left: 8px; color: var(--accent); }
@@ -63,6 +63,7 @@
   <div class="wrap">
     <nav aria-label="Main">
       <a href="/" aria-current="page">Validator</a>
+      <a href="/reject">Rejection explainer</a>
       <a href="/learn">Learn the basics</a>
     </nav>
     <h1>Project Max <span>· ISO 20022 payment message validator</span></h1>
@@ -178,7 +179,13 @@
 
   go.addEventListener('click', validate);
   xml.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') validate(); });
-  loadSamples();
+  loadSamples().then(() => {
+    const fromUrl = new URLSearchParams(location.search).get('sample');
+    if (fromUrl && /^[a-z0-9-]+\.xml$/.test(fromUrl)) {
+      sample.value = fromUrl;
+      sample.dispatchEvent(new Event('change'));
+    }
+  });
 </script>
 </body>
 </html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rejection explainer · Project Max</title>
+<meta name="description" content="Paste a rejected payment's pacs.002 status report and get a plain-English explanation: what went wrong, what to do next, and how to prevent it.">
+<style>
+  :root {
+    --ink: #14213d; --muted: #5c6577; --line: #dde2ea; --bg: #f6f7f9; --card: #ffffff;
+    --accent: #1f5fbf; --accent-bg: #e8f0fc; --err: #b42318; --err-bg: #fdecea; --ok: #157347; --ok-bg: #e6f4ec;
+    --warn: #8a5a00; --warn-bg: #fff4dc; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--ink); color: #fff; padding: 22px 24px 24px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  nav { display: flex; gap: 18px; font-size: 15px; margin-bottom: 14px; flex-wrap: wrap; }
+  nav a { color: #c9d3e8; text-decoration: none; padding-bottom: 2px; }
+  nav a[aria-current="page"] { color: #fff; border-bottom: 2px solid #fff; }
+  h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+  header p { margin: 6px 0 0; max-width: 780px; color: #d6dcea; }
+  main { padding: 20px 24px 8px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: 16px; font-weight: 650; }
+  .notice { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  select, button, input { font: inherit; font-size: 15px; border-radius: 8px; }
+  select, input { padding: 7px 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  input { width: 110px; text-transform: uppercase; font-family: var(--mono); }
+  button { padding: 8px 18px; border: 0; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  textarea { width: 100%; min-height: 360px; resize: vertical; padding: 12px; border: 1px solid var(--line); border-radius: 8px;
+             font: 13px/1.5 var(--mono); color: var(--ink); background: #fbfcfd; }
+  textarea:focus, select:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .lookup { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+  .empty { color: var(--muted); }
+  .tx { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .status { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+  .pill { font: 700 13px var(--mono); padding: 2px 9px; border-radius: 6px; }
+  .pill.bad { background: var(--err-bg); color: var(--err); }
+  .pill.good { background: var(--ok-bg); color: var(--ok); }
+  .pill.wait { background: var(--warn-bg); color: var(--warn); }
+  .refs { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 14px; margin: 6px 0 12px; }
+  .refs dt { color: var(--muted); }
+  .refs dd { margin: 0; font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+  .reason { background: #fbfcfd; border: 1px solid var(--line); border-left: 4px solid var(--err); border-radius: 0 8px 8px 0; padding: 12px; margin-top: 10px; }
+  .reason h3 { margin: 0 0 6px; font-size: 16px; }
+  .reason h3 code { font: 700 15px var(--mono); }
+  .reason p { margin: 4px 0; }
+  .reason .label { font-weight: 650; }
+  .prevent { margin-top: 8px; padding: 8px 10px; border-radius: 6px; font-size: 15px; }
+  .prevent.yes { background: var(--ok-bg); }
+  .prevent.no { background: #f0f2f6; }
+  .rule { font: 600 13px var(--mono); }
+  footer { padding: 8px 24px 32px; color: var(--muted); font-size: 14px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a href="/">Validator</a>
+      <a href="/reject" aria-current="page">Rejection explainer</a>
+      <a href="/learn">Learn the basics</a>
+    </nav>
+    <h1>Why was this payment rejected?</h1>
+    <p>Paste the bank's status report (a pacs.002). You get the reason in plain English, what to do next, and whether a check before sending would have prevented it.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" aria-labelledby="in-title">
+    <h2 id="in-title">Status report</h2>
+    <p class="notice">Use test data only. Reports are read in memory and never stored.</p>
+    <div class="controls">
+      <label for="sample" class="notice" style="margin:0">Try a sample:</label>
+      <select id="sample">
+        <option value="">Choose a sample…</option>
+        <option value="rejected-rr03.xml">Rejected: address incomplete (RR03)</option>
+        <option value="rejected-ac01.xml">Rejected: wrong account number (AC01)</option>
+        <option value="accepted-acsc.xml">Accepted and settled (ACSC)</option>
+      </select>
+      <button id="go" type="button">Explain</button>
+    </div>
+    <textarea id="xml" wrap="off" spellcheck="false" aria-label="pacs.002 status report" placeholder="&lt;Document xmlns=&quot;urn:iso:std:iso:20022:tech:xsd:pacs.002.001.10&quot;&gt;…"></textarea>
+    <div class="lookup">
+      <label for="code" class="notice">Only have a reason code? Look it up:</label>
+      <div class="controls" style="margin-top:6px">
+        <input id="code" maxlength="4" placeholder="AC04" aria-label="Reason code">
+        <button id="lookup" type="button" class="secondary">Look up</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="out-title" aria-live="polite">
+    <h2 id="out-title">Explanation</h2>
+    <div id="result"><p class="empty">Pick a sample, paste a pacs.002, or look up a code.</p></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  Covers the reason codes seen most in rejections (pacs.002) and returns (pacs.004); code names follow the ISO 20022 external code sets, explanations are our own.
+  <a href="https://github.com/ravitejapenugonda777/project-max" rel="noopener">Open source on GitHub</a> · An independent project, not affiliated with Swift or ISO. Not for production use.
+</footer>
+
+<script>
+  const xml = document.getElementById('xml');
+  const result = document.getElementById('result');
+  const go = document.getElementById('go');
+  const sample = document.getElementById('sample');
+  const codeInput = document.getElementById('code');
+  let codes = null;
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function pillClass(status) {
+    if (status === 'RJCT') return 'bad';
+    if (status.startsWith('AC')) return 'good';
+    return 'wait';
+  }
+
+  function reasonCard(code, info, explained) {
+    const card = el('div', 'reason');
+    const title = el('h3');
+    title.append(el('code', null, code || 'No code'), document.createTextNode(explained ? ' · ' + explained.name : ''));
+    card.append(title);
+    if (explained) {
+      const row = (label, text) => { const p = el('p'); p.append(el('span', 'label', label + ' '), document.createTextNode(text)); return p; };
+      card.append(row('What it means:', explained.meaning), row('Likely cause:', explained.likelyCause), row('What to do:', explained.action));
+      const prevent = el('div', 'prevent ' + (explained.preventedBy.length ? 'yes' : 'no'));
+      if (explained.preventedBy.length) {
+        prevent.append(el('b', null, 'Preventable before sending. '),
+          document.createTextNode('The validator checks this with '));
+        explained.preventedBy.forEach((r, i) => {
+          if (i) prevent.append(document.createTextNode(', '));
+          prevent.append(el('span', 'rule', r));
+        });
+        const link = el('a', null, 'Check the original message');
+        link.href = '/';
+        prevent.append(document.createTextNode('. '), link, document.createTextNode('.'));
+      } else {
+        prevent.append(el('b', null, 'Not detectable from the message alone. '),
+          document.createTextNode('This depends on the account or the customer, so it needs a conversation, not a data fix.'));
+      }
+      card.append(prevent);
+    } else if (code) {
+      card.append(el('p', null, 'This code is not in our list yet. Check the ISO 20022 external code sets for its meaning.'));
+    }
+    if (info) { const p = el('p'); p.append(el('span', 'label', 'Bank\'s note: '), document.createTextNode(info)); card.append(p); }
+    return card;
+  }
+
+  function render(data) {
+    if (data.error) { result.replaceChildren(el('p', 'empty', data.error)); return; }
+    const nodes = [];
+    for (const t of data.transactions) {
+      const card = el('div', 'tx');
+      const status = el('div', 'status');
+      status.append(el('span', 'pill ' + pillClass(t.status), t.status || '?'), el('span', null, t.statusMeaning));
+      const refs = el('dl', 'refs');
+      for (const [label, value] of [['Original message', t.originalMessageId], ['End-to-end ID', t.originalEndToEndId], ['UETR', t.originalUetr]]) {
+        if (value) refs.append(el('dt', null, label), el('dd', null, value));
+      }
+      card.append(status, refs);
+      if (t.originalUetr) card.append(el('p', 'notice', 'Use the UETR to find the original payment in your system or track it on Swift gpi.'));
+      for (const r of t.reasons) card.append(reasonCard(r.code, r.additionalInfo, r.explained));
+      nodes.push(card);
+    }
+    result.replaceChildren(...nodes);
+  }
+
+  async function explain() {
+    if (!xml.value.trim()) { result.replaceChildren(el('p', 'empty', 'Paste a pacs.002 first, or choose a sample.')); return; }
+    go.disabled = true; go.textContent = 'Reading…';
+    try {
+      const response = await fetch('/api/explain-status', { method: 'POST', headers: { 'Content-Type': 'application/xml' }, body: xml.value });
+      const data = await response.json();
+      if (!response.ok) { result.replaceChildren(el('p', 'empty', data.error || 'That did not work. Please try again.')); return; }
+      render(data);
+    } catch (e) {
+      result.replaceChildren(el('p', 'empty', 'Could not reach the explainer. If the demo was asleep, wait a minute and try again.'));
+    } finally {
+      go.disabled = false; go.textContent = 'Explain';
+    }
+  }
+
+  async function loadSample(name) {
+    const response = await fetch('/api/status-samples/' + encodeURIComponent(name));
+    if (response.ok) { xml.value = await response.text(); explain(); }
+  }
+
+  async function lookup() {
+    const code = codeInput.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(code)) { result.replaceChildren(el('p', 'empty', 'Enter a four-character code, such as AC04.')); return; }
+    if (!codes) {
+      const response = await fetch('/api/reason-codes');
+      codes = response.ok ? await response.json() : [];
+    }
+    const found = codes.find(c => c.code === code);
+    result.replaceChildren(reasonCard(code, '', found || null));
+  }
+
+  go.addEventListener('click', explain);
+  sample.addEventListener('change', () => { if (sample.value) loadSample(sample.value); });
+  document.getElementById('lookup').addEventListener('click', lookup);
+  codeInput.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(); });
+
+  const fromUrl = new URLSearchParams(location.search).get('sample');
+  if (fromUrl && /^[a-z0-9-]+\.xml$/.test(fromUrl)) { sample.value = fromUrl; loadSample(fromUrl); }
+  const codeFromUrl = new URLSearchParams(location.search).get('code');
+  if (codeFromUrl && /^[A-Za-z0-9]{4}$/.test(codeFromUrl)) { codeInput.value = codeFromUrl.toUpperCase(); lookup(); }
+</script>
+</body>
+</html>

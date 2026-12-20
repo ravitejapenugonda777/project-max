@@ -1,6 +1,14 @@
 # Project Max
 
-An open-source validator for ISO 20022 payment messages. It checks a cross-border customer credit transfer (**pacs.008.001.08 under CBPR+**) and tells you, for every problem, **where** it is, **why** it fails and **how to fix it**.
+Open-source tools for ISO 20022 payment messages that explain problems in plain English, before and after a payment is sent.
+
+**Live demo: [project-max.onrender.com](https://project-max.onrender.com)** (free hosting: the first visit after a quiet spell takes about a minute to wake up)
+
+| Tool | What it does |
+| --- | --- |
+| **Validator** | Checks a payment message before it is sent and tells you, for every problem, **where** it is, **why** it fails and **how to fix it**. Supported today: pacs.008 cross-border payments under CBPR+. |
+| **Rejection explainer** | Reads a rejected payment's status report (pacs.002) and explains the reason code, what to do next, and which validator check would have prevented it. |
+| **Learn the basics** | Animated payment journeys (same bank, UK Faster Payments, cross-border, rejected, returned), a clickable message anatomy and a glossary, for people new to payments. |
 
 ```
 $ project-max validate samples/pacs008/err-multiple.xml
@@ -29,7 +37,7 @@ ERROR   CTRY-001   /Document/FIToFICstmrCdtTrf/CdtTrfTxInf[1]/Dbtr/PstlAdr/Ctry
 
 Payment messages that fail validation are rejected, delayed or sent to manual repair. Most validators only say "invalid". Payment operations and engineering teams need to know which field is wrong and what to do about it, in plain English. The move to structured postal addresses in CBPR+ makes this more pressing.
 
-## What it checks today
+## What the validator checks today
 
 Version 0.1 (in progress) runs three layers:
 
@@ -58,13 +66,15 @@ Exit code 0 means every message is valid, 1 means at least one has errors, 2 mea
 java -jar target/project-max.jar serve          # http://localhost:8080
 ```
 
-A one-page demo: paste a message or pick a sample and see every finding. The same server offers a JSON API:
+Three pages: the validator (`/`), the rejection explainer (`/reject`) and the learning page (`/learn`). The same server offers a JSON API:
 
 | Endpoint | What it does |
 | --- | --- |
 | `POST /api/validate` | Body: the XML message. Returns the report as JSON. Limit 1 MB. |
 | `GET /api/samples` | Lists the sample messages and the rules each one triggers |
 | `GET /api/samples/{file}.xml` | Returns one sample message |
+| `POST /api/explain-status` | Body: a pacs.002 status report. Returns each transaction's status and reasons, explained |
+| `GET /api/reason-codes` | Every reason code the explainer knows, with meaning, likely cause, action and preventing rules |
 | `GET /health` | Returns `ok` |
 
 Messages are validated in memory and never stored or logged.
@@ -82,14 +92,19 @@ The repository includes a `Dockerfile` and a Render Blueprint (`render.yaml`). I
 
 ## Roadmap
 
-| Milestone | What |
-| --- | --- |
-| M1 | Schema check with the official XSD, error model, command line |
-| M2 | 20+ CBPR+ and business rules, 50+ sample messages |
-| M3 | REST API (Spring Boot), one-page web screen, Docker, public demo |
-| M4 | Reject explainer: why a pacs.002 rejection happened, traced to the field |
-| M5 | Address fixer: suggests structured addresses with a confidence score |
-| M6 | AI assistant: plain-English answers, personal data masked first |
+| Milestone | What | Status |
+| --- | --- | --- |
+| M1 | Schema check with the official XSD, error model, command line | Done |
+| M2 | 20+ CBPR+ and business rules, 50+ sample messages | 15 rules, 12 samples |
+| M3 | Web demo, JSON API, Docker, public hosting | Done |
+| M4 | Rejection explainer: reason codes explained and linked to preventing rules | First version live |
+| M4+ | Trace a rejection to the exact field: paste the pacs.002 and the original pacs.008 together | Next |
+| M5 | One-click fixes: corrected XML for safe fixes (UETR case, country codes, decimals) | Planned |
+| M5 | Address fixer: suggests structured addresses with a confidence score | Planned |
+| M6 | AI assistant: plain-English answers, personal data masked first | Planned |
+| Later | More messages (pacs.009, pacs.004, pain.001) and market rulebooks (CHAPS, SEPA); batch files; CI integration | Planned |
+
+Learning page inspired in part by [ISO 20022 Lens](https://balaji-beulah.github.io/iso20022-lens-web/), an MIT-licensed learning tool; no code was copied.
 
 ## Licence
 

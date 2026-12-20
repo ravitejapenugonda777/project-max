@@ -6,6 +6,8 @@ import dev.projectmax.cli.ReportPrinter;
 import dev.projectmax.core.ValidationReport;
 import dev.projectmax.core.Validator;
 import dev.projectmax.rules.Pacs008CbprRules;
+import dev.projectmax.status.ReasonCodes;
+import dev.projectmax.status.StatusExplainer;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,6 +26,10 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>GET  /                        the demo page</li>
  *   <li>GET  /learn                   the learning page: payment journeys, message anatomy, glossary</li>
+ *   <li>GET  /reject                  the rejection explainer page</li>
+ *   <li>POST /api/explain-status      body = a pacs.002, response = each transaction's status explained</li>
+ *   <li>GET  /api/reason-codes        every known reason code with its explanation</li>
+ *   <li>GET  /api/status-samples/{file}.xml  one sample pacs.002</li>
  *   <li>POST /api/validate            body = the XML message, response = JSON report</li>
  *   <li>GET  /api/samples             sample names and the rules each one triggers</li>
  *   <li>GET  /api/samples/{file}.xml  one sample message</li>
@@ -72,6 +78,20 @@ public final class WebServer {
                 sendResource(exchange, "/web/index.html", "text/html; charset=utf-8");
             } else if (path.equals("/learn") && method.equals("GET")) {
                 sendResource(exchange, "/web/learn.html", "text/html; charset=utf-8");
+            } else if (path.equals("/reject") && method.equals("GET")) {
+                sendResource(exchange, "/web/reject.html", "text/html; charset=utf-8");
+            } else if (path.equals("/api/explain-status") && method.equals("POST")) {
+                explainStatus(exchange);
+            } else if (path.equals("/api/reason-codes") && method.equals("GET")) {
+                send(exchange, 200, "application/json; charset=utf-8", "[" + String.join(", ",
+                        ReasonCodes.all().stream().map(StatusExplainer::json).toList()) + "]");
+            } else if (path.startsWith("/api/status-samples/") && method.equals("GET")) {
+                String name = path.substring("/api/status-samples/".length());
+                if (SAMPLE_NAME.matcher(name).matches()) {
+                    sendResource(exchange, "/samples/pacs002/" + name, "application/xml; charset=utf-8");
+                } else {
+                    sendError(exchange, 404, "No such sample.");
+                }
             } else if (path.equals("/health")) {
                 send(exchange, 200, "text/plain; charset=utf-8", "ok");
             } else if (path.equals("/api/validate") && method.equals("POST")) {
@@ -105,6 +125,19 @@ public final class WebServer {
         }
         ValidationReport report = validator.validate(body);
         send(exchange, 200, "application/json; charset=utf-8", ReportPrinter.json("pasted message", report));
+    }
+
+    private void explainStatus(HttpExchange exchange) throws IOException {
+        byte[] body = readLimited(exchange.getRequestBody());
+        if (body == null) {
+            sendError(exchange, 413, "The message is larger than 1 MB.");
+            return;
+        }
+        if (body.length == 0) {
+            sendError(exchange, 400, "Paste a pacs.002 status report first.");
+            return;
+        }
+        send(exchange, 200, "application/json; charset=utf-8", StatusExplainer.toJson(StatusExplainer.explain(body)));
     }
 
     private void listSamples(HttpExchange exchange) throws IOException {
