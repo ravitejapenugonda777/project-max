@@ -105,8 +105,9 @@ public final class Pacs008CbprRules {
                     ? "CLRG means settlement through a clearing system, which does not apply on the Swift network."
                     : "allowed values are INDA, INGA and COVE.");
             return List.of(Finding.error("GRP-002", method.orElse(header.orElse(doc.root())), message,
-                    "Use INDA when the instructed agent's account is debited, INGA when the instructing agent's account"
-                            + " is credited, or COVE when a separate cover payment (pacs.009 COV) is sent."));
+                    "Use INDA when the receiving (instructed) bank settles by debiting the sender's account it holds,"
+                            + " INGA when the sending (instructing) bank settles by crediting the receiver's account it"
+                            + " holds, or COVE when a separate cover payment (pacs.009 COV) moves the money."));
         });
     }
 

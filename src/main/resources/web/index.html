@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Project Max · ISO 20022 pacs.008 validator</title>
-<meta name="description" content="Free, open-source validator for ISO 20022 pacs.008 (CBPR+) payment messages. Every error explained: where it is, why it fails and how to fix it.">
+<title>Project Max · ISO 20022 payment message validator</title>
+<meta name="description" content="Free, open-source validator for ISO 20022 payment messages. Every error explained: where it is, why it fails and how to fix it.">
 <style>
   :root {
     --ink: #14213d; --muted: #5c6577; --line: #dde2ea; --bg: #f6f7f9; --card: #ffffff;
@@ -14,7 +14,11 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  header { background: var(--ink); color: #fff; padding: 28px 24px 24px; }
+  header { background: var(--ink); color: #fff; padding: 22px 24px 24px; }
+  nav { display: flex; gap: 18px; font-size: 15px; margin-bottom: 14px; }
+  nav a { color: #c9d3e8; text-decoration: none; padding-bottom: 2px; }
+  nav a[aria-current="page"] { color: #fff; border-bottom: 2px solid #fff; }
+  .learn { font-size: 14px; margin-left: 8px; color: var(--accent); }
   header .wrap, main, footer { max-width: 1180px; margin: 0 auto; }
   h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
   h1 span { font-weight: 400; opacity: 0.75; }
@@ -57,8 +61,12 @@
 <body>
 <header>
   <div class="wrap">
+    <nav aria-label="Main">
+      <a href="/" aria-current="page">Validator</a>
+      <a href="/learn">Learn the basics</a>
+    </nav>
     <h1>Project Max <span>· ISO 20022 payment message validator</span></h1>
-    <p>Paste a pacs.008.001.08 cross-border payment (CBPR+). Every problem is explained: where it is, why it fails and how to fix it.</p>
+    <p>Paste a payment message and every problem is explained: where it is, why it fails and how to fix it. Supported today: pacs.008 cross-border payments (CBPR+). New to this? <a href="/learn" style="color:#fff">Start with the basics</a>.</p>
   </div>
 </header>
 
@@ -98,6 +106,10 @@
     if (text !== undefined) node.textContent = text;
     return node;
   }
+
+  const LEARN = { ADDR: 'structured-address', CTRY: 'iso-codes', CCY: 'iso-codes', AMT: 'iso-codes', 'TX-001': 'uetr',
+    'TX-002': 'charges', AGT: 'bic', ACC: 'iban', 'GRP-001': 'cbpr', 'GRP-002': 'settlement', DATE: 'settlement', SCHEMA: 'xml', MSG: 'xml', PARSE: 'xml' };
+  function learnTopic(ruleId) { return LEARN[ruleId] || LEARN[ruleId.split('-')[0]]; }
 
   function label(name) {
     return name.replace(/\.xml$/, '').replace(/^err-/, 'Error: ').replace(/^valid-/, 'Valid: ').replace(/-/g, ' ');
@@ -154,6 +166,8 @@
       const card = el('div', 'finding ' + f.severity);
       const head = el('div');
       head.append(el('span', 'tag ' + f.severity, f.severity), el('span', 'rule', f.ruleId));
+      const topic = learnTopic(f.ruleId);
+      if (topic) { const link = el('a', 'learn', 'Learn why'); link.href = '/learn#' + topic; head.append(link); }
       const fix = el('p', 'fix');
       fix.append(el('b', null, 'Fix: '), document.createTextNode(f.fix));
       card.append(head, el('span', 'path', f.path), el('p', 'msg', f.message), fix);

@@ -51,6 +51,14 @@ class WebServerTest {
     }
 
     @Test
+    void servesTheLearnPage() throws Exception {
+        HttpResponse<String> response = get("/learn");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("How a payment really moves"));
+    }
+
+    @Test
     void validatesAPostedMessage() throws Exception {
         String xml = Files.readString(Path.of("samples", "pacs008", "err-jpy-decimals.xml"));
 

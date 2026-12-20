@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
  *
  * <ul>
  *   <li>GET  /                        the demo page</li>
+ *   <li>GET  /learn                   the learning page: payment journeys, message anatomy, glossary</li>
  *   <li>POST /api/validate            body = the XML message, response = JSON report</li>
  *   <li>GET  /api/samples             sample names and the rules each one triggers</li>
  *   <li>GET  /api/samples/{file}.xml  one sample message</li>
@@ -69,6 +70,8 @@ public final class WebServer {
             String path = exchange.getRequestURI().getPath();
             if (path.equals("/") && method.equals("GET")) {
                 sendResource(exchange, "/web/index.html", "text/html; charset=utf-8");
+            } else if (path.equals("/learn") && method.equals("GET")) {
+                sendResource(exchange, "/web/learn.html", "text/html; charset=utf-8");
             } else if (path.equals("/health")) {
                 send(exchange, 200, "text/plain; charset=utf-8", "ok");
             } else if (path.equals("/api/validate") && method.equals("POST")) {

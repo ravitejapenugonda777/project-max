@@ -14,9 +14,10 @@ ERROR   GRP-001    /Document/FIToFICstmrCdtTrf/GrpHdr/NbOfTxs
 ERROR   GRP-002    /Document/FIToFICstmrCdtTrf/GrpHdr/SttlmInf/SttlmMtd
         Settlement method "CLRG" is not used in CBPR+; CLRG means settlement through a
         clearing system, which does not apply on the Swift network.
-        Fix: Use INDA when the instructed agent's account is debited, INGA when the
-        instructing agent's account is credited, or COVE when a separate cover payment
-        (pacs.009 COV) is sent.
+        Fix: Use INDA when the receiving (instructed) bank settles by debiting the
+        sender's account it holds, INGA when the sending (instructing) bank settles by
+        crediting the receiver's account it holds, or COVE when a separate cover payment
+        (pacs.009 COV) moves the money.
 
 ERROR   CTRY-001   /Document/FIToFICstmrCdtTrf/CdtTrfTxInf[1]/Dbtr/PstlAdr/Ctry
         "UK" is not a valid ISO country code.

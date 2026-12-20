@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn: how a payment moves · Project Max</title>
+<meta name="description" content="How a payment really moves from A to B: same bank, UK Faster Payments and cross-border over Swift. The ISO 20022 messages involved, explained field by field.">
+<style>
+  :root {
+    --ink: #14213d; --muted: #5c6577; --line: #dde2ea; --bg: #f6f7f9; --card: #ffffff;
+    --accent: #1f5fbf; --accent-bg: #e8f0fc; --active: #0f3d8a; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--ink); color: #fff; padding: 22px 24px 24px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  nav { display: flex; gap: 18px; font-size: 15px; margin-bottom: 14px; }
+  nav a { color: #c9d3e8; text-decoration: none; padding-bottom: 2px; }
+  nav a[aria-current="page"] { color: #fff; border-bottom: 2px solid #fff; }
+  h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+  header p { margin: 6px 0 0; max-width: 760px; color: #d6dcea; }
+  main { padding: 8px 24px 24px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-top: 20px; }
+  h2 { margin: 0 0 6px; font-size: 20px; font-weight: 650; }
+  h3 { margin: 18px 0 4px; font-size: 16px; }
+  .lead { margin: 0 0 14px; color: var(--muted); max-width: 820px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tabs button, .stepper button { font: inherit; font-size: 15px; border-radius: 8px; cursor: pointer; }
+  .tabs button { padding: 7px 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .lane { display: flex; gap: 8px; align-items: stretch; margin-bottom: 16px; }
+  .actor { flex: 1; min-width: 0; text-align: center; padding: 12px 6px; border: 1px solid var(--line); border-radius: 8px;
+           font-size: 14px; font-weight: 600; background: #fbfcfd; transition: background .15s, border-color .15s; overflow-wrap: anywhere; }
+  .actor small { display: block; font-weight: 400; color: var(--muted); }
+  .actor.from { border: 2px solid var(--accent); background: #fff; }
+  .actor.to { border: 2px solid var(--active); background: var(--accent-bg); }
+  .step { border-left: 4px solid var(--accent); padding: 4px 0 4px 14px; min-height: 120px; }
+  .step .route { font-size: 14px; color: var(--muted); }
+  .step h3 { margin: 2px 0 6px; font-size: 18px; }
+  .step p { margin: 0 0 8px; max-width: 820px; }
+  .badge { display: inline-block; font: 600 13px var(--mono); background: var(--accent-bg); color: var(--active); padding: 2px 8px; border-radius: 6px; }
+  .stepper { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .stepper button { padding: 7px 16px; border: 0; background: var(--accent); color: #fff; font-weight: 600; }
+  .stepper button:disabled { opacity: .4; cursor: default; }
+  .dots { display: flex; gap: 6px; }
+  .dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  .dots span.on { background: var(--accent); }
+  .count { font-size: 14px; color: var(--muted); }
+  .anatomy { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+  @media (max-width: 860px) { .anatomy { grid-template-columns: 1fr; } .lane { flex-wrap: wrap; } .actor { flex: 1 1 40%; } }
+  pre { margin: 0; padding: 12px; background: #fbfcfd; border: 1px solid var(--line); border-radius: 8px; overflow: auto;
+        font: 13px/1.55 var(--mono); max-height: 560px; }
+  .t { cursor: pointer; color: var(--accent); border-radius: 3px; }
+  .t:hover, .t.sel { background: var(--accent-bg); color: var(--active); }
+  .explain { position: sticky; top: 12px; align-self: start; border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: #fbfcfd; }
+  .explain h3 { margin: 0 0 6px; font: 600 16px var(--mono); }
+  .explain p { margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 650; background: #fbfcfd; }
+  code { font: 13px var(--mono); background: #f0f2f6; padding: 1px 5px; border-radius: 4px; }
+  dl { margin: 0; display: grid; grid-template-columns: minmax(150px, 1fr) 3fr; gap: 0; }
+  dt, dd { padding: 10px 8px; border-bottom: 1px solid var(--line); margin: 0; }
+  dt { font-weight: 650; }
+  dt:target, dt:target + dd { background: #fff7db; }
+  @media (max-width: 640px) { dl { grid-template-columns: 1fr; } dt { border-bottom: 0; padding-bottom: 0; } }
+  footer { padding: 0 24px 32px; color: var(--muted); font-size: 14px; }
+  a { color: var(--accent); }
+  button:focus-visible, .t:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a href="/">Validator</a>
+      <a href="/learn" aria-current="page">Learn the basics</a>
+    </nav>
+    <h1>How a payment really moves</h1>
+    <p>What happens between pressing "Send" and the money arriving, and the messages that carry it. Simplified for learning, written in plain English.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section aria-labelledby="journeys-title">
+    <h2 id="journeys-title">1. The journey: A pays B</h2>
+    <p class="lead">Pick a scenario and step through it. The highlighted boxes show who is sending and who is receiving at each step.</p>
+    <div class="tabs" role="tablist" aria-label="Scenario">
+      <button role="tab" aria-selected="true" data-scenario="same">Same bank</button>
+      <button role="tab" aria-selected="false" data-scenario="uk">UK, two banks (Faster Payments)</button>
+      <button role="tab" aria-selected="false" data-scenario="xb">Cross-border (Swift)</button>
+    </div>
+    <div class="lane" id="lane" aria-hidden="true"></div>
+    <div class="step" id="step" aria-live="polite"></div>
+    <div class="stepper">
+      <button type="button" id="prev">Back</button>
+      <button type="button" id="next">Next</button>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <span class="count" id="count"></span>
+    </div>
+  </section>
+
+  <section aria-labelledby="anatomy-title">
+    <h2 id="anatomy-title">2. Inside a payment message</h2>
+    <p class="lead">Banks don't send each other a sentence like "pay €12,500 to Contoso". They send a structured message, written in XML, where every piece of information has its own labelled field. That lets software read, check and route it without a person reading it. This is a cross-border customer payment, a <code>pacs.008</code>. Click any blue tag to see what it means.</p>
+    <div class="anatomy">
+      <pre id="xml" aria-label="Sample pacs.008 message">Loading the sample message…</pre>
+      <div class="explain" id="explain" aria-live="polite">
+        <h3>Click a tag</h3>
+        <p>Each blue label in the message is a field. Start with <b>Dbtr</b> (who pays) and <b>Cdtr</b> (who gets paid).</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="families-title">
+    <h2 id="families-title">3. The message families</h2>
+    <p class="lead">ISO 20022 messages are named by family, number and version. <code>pacs.008.001.08</code> means: family <b>pacs</b>, message <b>008</b>, variant <b>001</b>, version <b>08</b>.</p>
+    <table>
+      <thead><tr><th>Family</th><th>Who talks to whom</th><th>Messages you'll meet most</th></tr></thead>
+      <tbody>
+        <tr><td><code>pain</code></td><td>Customer and bank: starting a payment</td><td><code>pain.001</code> payment instruction from a business to its bank · <code>pain.002</code> status back to the customer</td></tr>
+        <tr><td><code>pacs</code></td><td>Bank and bank: clearing and settlement</td><td><code>pacs.008</code> customer payment · <code>pacs.009</code> bank's own payment · <code>pacs.002</code> status (accepted or rejected) · <code>pacs.004</code> return of money already paid</td></tr>
+        <tr><td><code>camt</code></td><td>Cash management: reporting and investigations</td><td><code>camt.053</code> statement · <code>camt.054</code> debit or credit notification · <code>camt.056</code> request to cancel · <code>camt.029</code> answer to an investigation</td></tr>
+      </tbody>
+    </table>
+    <p class="lead" style="margin-top:12px">For cross-border payments on Swift, <code>pacs.008</code> took over from the older <code>MT103</code> text format.</p>
+  </section>
+
+  <section aria-labelledby="glossary-title">
+    <h2 id="glossary-title">4. Glossary</h2>
+    <dl>
+      <dt id="debtor-creditor">Debtor and creditor</dt><dd>The debtor pays (A); the creditor is paid (B). ISO 20022 uses these words for people and companies alike.</dd>
+      <dt id="agent">Agent</dt><dd>A bank in the payment chain. The debtor agent is A's bank, the creditor agent is B's bank, and intermediary agents sit in between. The instructing agent sends the current message; the instructed agent receives it.</dd>
+      <dt id="correspondent">Correspondent bank</dt><dd>A bank that holds accounts for other banks so they can pay each other across borders and currencies without a direct relationship.</dd>
+      <dt id="nostro">Nostro and vostro</dt><dd>The same account seen from two sides. A's bank calls the euro account it holds at a correspondent "our account with you" (nostro); the correspondent calls it "your account with us" (vostro).</dd>
+      <dt id="settlement">Settlement</dt><dd>The moment banks actually pay each other. In a <code>pacs.008</code> the settlement method says how: <code>INDA</code>, the receiving bank debits the sender's account it holds; <code>INGA</code>, the sending bank credits the receiver's account it holds; <code>COVE</code>, a separate cover payment (<code>pacs.009</code>) moves the money between the banks.</dd>
+      <dt id="uetr">UETR</dt><dd>Unique end-to-end transaction reference: a code in lowercase UUID version 4 format that stays the same from the first bank to the last, so the payment can be tracked on Swift gpi.</dd>
+      <dt id="charges">Charges</dt><dd>Who pays the bank fees: <code>DEBT</code> the payer (MT103 "OUR"), <code>CRED</code> the payee ("BEN") or <code>SHAR</code> shared ("SHA").</dd>
+      <dt id="bic">BIC</dt><dd>Business Identifier Code: a bank's address on the Swift network, 8 or 11 characters, such as <code>AAAAGB2LXXX</code> (bank, country, location, branch).</dd>
+      <dt id="iban">IBAN</dt><dd>International Bank Account Number: a country code, two check digits and the local account details, with no spaces. The check digits catch most typing mistakes.</dd>
+      <dt id="structured-address">Structured address</dt><dd>An address split into labelled fields (street, building number, postcode, town, country) instead of free text lines. It makes sanctions screening and automation reliable, so cross-border payments are moving away from fully free-text addresses.</dd>
+      <dt id="iso-codes">Country and currency codes</dt><dd>Country codes come from ISO 3166 (GB, not UK). Currency codes come from ISO 4217 (GBP, EUR), which also sets how many decimal places each currency has: two for EUR, none for JPY.</dd>
+      <dt id="cbpr">CBPR+</dt><dd>Cross-Border Payments and Reporting Plus: the rulebook for using ISO 20022 messages on Swift. It narrows the general standard, for example one transaction per <code>pacs.008</code>.</dd>
+      <dt id="xml">XML and schema</dt><dd>XML is the text format ISO 20022 messages are written in. The schema (XSD) is the official definition of each message: which fields exist, in what order, and what format each must have. Software checks a message against it before anything else.</dd>
+      <dt id="stp">STP</dt><dd>Straight-through processing: a payment that flows end to end with no manual touch. Every data problem that stops STP costs time and money, which is why validation before sending matters.</dd>
+    </dl>
+  </section>
+</main>
+
+<footer class="wrap">
+  Simplified for learning; real flows vary by bank, scheme and currency. Further reading:
+  <a href="https://www.iso20022.org/" rel="noopener">ISO 20022</a> ·
+  <a href="https://www.swift.com/standards/iso-20022" rel="noopener">Swift on ISO 20022</a> ·
+  <a href="https://www.wearepay.uk/" rel="noopener">Pay.UK</a> ·
+  <a href="https://www.bankofengland.co.uk/payment-and-settlement" rel="noopener">Bank of England payments</a>.
+  Project Max is an independent open-source project, not affiliated with Swift, ISO, Pay.UK or the Bank of England.
+</footer>
+
+<script>
+  const SCENARIOS = {
+    same: {
+      actors: [['A', 'payer'], ['Bank X', 'A and B both bank here'], ['B', 'payee']],
+      steps: [
+        { from: 0, to: 1, title: 'A asks to pay B', msg: 'In-app request',
+          text: 'A opens the banking app and sends £50 to B. B banks at the same bank, so the request stays inside the bank\'s own systems.' },
+        { from: 1, to: 1, title: 'The bank checks the request', msg: 'Internal checks',
+          text: 'Bank X confirms it is really A, checks the balance and runs fraud checks.' },
+        { from: 1, to: 2, title: 'Money moves on the bank\'s own books', msg: 'Ledger entry, no interbank message',
+          text: 'Bank X takes £50 from A\'s account and adds it to B\'s in the same ledger. No money leaves the bank, so no payment system or interbank message is needed. This is called a book transfer, or an "on-us" payment.' },
+        { from: 1, to: 2, title: 'B sees the money', msg: 'camt.053 / camt.054 for businesses',
+          text: 'B gets a notification and the payment appears on both statements, usually instantly. For business customers, banks can report it in ISO 20022 statements (camt.053) and notifications (camt.054).' }
+      ]
+    },
+    uk: {
+      actors: [['A', 'payer'], ['A\'s bank', ''], ['Faster Payments', 'run by Pay.UK'], ['B\'s bank', ''], ['B', 'payee']],
+      steps: [
+        { from: 0, to: 1, title: 'A sends £50 to B', msg: 'In-app request',
+          text: 'A enters B\'s name, sort code and account number in the banking app.' },
+        { from: 1, to: 3, title: 'Name check: Confirmation of Payee', msg: 'Name check',
+          text: 'Before sending, A\'s bank asks B\'s bank whether the name matches the account. A sees a match, a close match or no match. This helps stop money going to the wrong person or to a scammer.' },
+        { from: 1, to: 1, title: 'Checks, then A is debited', msg: 'Internal checks',
+          text: 'A\'s bank confirms it is really A, checks the balance and fraud signals, then takes £50 from A\'s account.' },
+        { from: 1, to: 2, title: 'The instruction goes to Faster Payments', msg: 'Faster Payments message',
+          text: 'A\'s bank sends the payment to the Faster Payments central system. Faster Payments still uses an older, card-style message format (ISO 8583); the UK plans to move it to ISO 20022 as part of a new payments architecture.' },
+        { from: 2, to: 3, title: 'B\'s bank accepts and credits B', msg: 'Accept or reject',
+          text: 'Faster Payments passes the payment to B\'s bank, which checks it, credits B and confirms acceptance back through the system, usually within seconds.' },
+        { from: 3, to: 4, title: 'B has the money', msg: 'Credit to B',
+          text: 'B sees the £50 almost immediately.' },
+        { from: 1, to: 3, title: 'The banks settle later', msg: 'Settlement at the Bank of England',
+          text: 'B already has the money, but the banks pay each other later, in batches several times a day, across their accounts at the Bank of England. Until then, the banks carry the risk, not A or B.' }
+      ]
+    },
+    xb: {
+      actors: [['A', 'payer, UK'], ['A\'s bank', 'debtor agent'], ['Correspondent', 'holds accounts for banks'], ['B\'s bank', 'creditor agent'], ['B', 'payee, Germany']],
+      steps: [
+        { from: 0, to: 1, title: 'A sends €1,000 to B in Germany', msg: 'pain.001 (businesses) or app',
+          text: 'A gives B\'s name, address, IBAN and the BIC of B\'s bank. A business would often send this to its bank as an ISO 20022 pain.001 file.' },
+        { from: 1, to: 1, title: 'Checks: sanctions, fraud and currency', msg: 'Screening and FX',
+          text: 'A\'s bank screens the names and addresses against sanctions lists, checks for fraud and money laundering, converts pounds to euros if needed, and takes the money from A\'s account.' },
+        { from: 1, to: 2, title: 'A pacs.008 goes out over Swift', msg: 'pacs.008',
+          text: 'A\'s bank builds a pacs.008 customer credit transfer and sends it over the Swift network. It carries A, B, the amount, who pays the fees and a UETR: a unique reference that follows the payment all the way.' },
+        { from: 2, to: 2, title: 'The correspondent settles between the banks', msg: 'Debit one account, credit another',
+          text: 'A\'s bank and B\'s bank have no account with each other, so a correspondent bank that holds accounts for both does the settling: it takes the euros from A\'s bank\'s account and credits B\'s bank. A\'s bank calls that account its nostro; the correspondent calls it a vostro.' },
+        { from: 2, to: 3, title: 'The message moves on', msg: 'pacs.008, same UETR',
+          text: 'The correspondent sends a pacs.008 on to B\'s bank with the same UETR. The banks update the Swift gpi tracker along the way, so everyone can see where the payment is.' },
+        { from: 3, to: 4, title: 'B\'s bank checks and credits B', msg: 'Credit to B',
+          text: 'B\'s bank runs its own checks, then credits B. If something is wrong, such as a closed account or a missing address, it rejects or returns the payment instead.' },
+        { from: 3, to: 1, title: 'If it fails: status or return', msg: 'pacs.002 / pacs.004',
+          text: 'A rejection travels back as a pacs.002 status report; money that already moved comes back as a pacs.004 return, often minus fees. Many rejections come from data problems that could have been caught before sending, which is what the validator checks.' }
+      ]
+    }
+  };
+
+  const lane = document.getElementById('lane');
+  const stepBox = document.getElementById('step');
+  const dots = document.getElementById('dots');
+  const count = document.getElementById('count');
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  let scenario = 'same';
+  let index = 0;
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function draw() {
+    const s = SCENARIOS[scenario];
+    const step = s.steps[index];
+    lane.replaceChildren(...s.actors.map(([name, note], i) => {
+      const box = el('div', 'actor' + (i === step.to ? ' to' : i === step.from ? ' from' : ''), name);
+      if (note) box.append(el('small', null, note));
+      return box;
+    }));
+    const route = step.from === step.to ? s.actors[step.from][0]
+      : s.actors[step.from][0] + ' → ' + s.actors[step.to][0];
+    stepBox.replaceChildren(el('div', 'route', 'Step ' + (index + 1) + ' · ' + route),
+      el('h3', null, step.title), el('p', null, step.text), el('span', 'badge', step.msg));
+    dots.replaceChildren(...s.steps.map((_, i) => el('span', i === index ? 'on' : '')));
+    count.textContent = (index + 1) + ' of ' + s.steps.length;
+    prev.disabled = index === 0;
+    next.disabled = index === s.steps.length - 1;
+  }
+
+  document.querySelectorAll('[data-scenario]').forEach(tab => tab.addEventListener('click', () => {
+    document.querySelectorAll('[data-scenario]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+    scenario = tab.dataset.scenario;
+    index = 0;
+    draw();
+  }));
+  prev.addEventListener('click', () => { if (index > 0) { index--; draw(); } });
+  next.addEventListener('click', () => { if (index < SCENARIOS[scenario].steps.length - 1) { index++; draw(); } });
+  draw();
+
+  const FIELDS = {
+    Document: 'The outer wrapper of every ISO 20022 message. Its namespace (xmlns) names the exact message and version: pacs.008.001.08.',
+    FIToFICstmrCdtTrf: 'Financial institution to financial institution customer credit transfer: one bank passing a customer\'s payment to another. This element is what makes the message a pacs.008.',
+    GrpHdr: 'Group header: details about the message as a whole, not the payment itself.',
+    MsgId: 'The sending bank\'s reference for this message. It must be unique.',
+    CreDtTm: 'When the message was created, with its time zone.',
+    NbOfTxs: 'How many payments the message carries. Under CBPR+ it must be 1.',
+    SttlmInf: 'Settlement information: how the banks will pay each other.',
+    SttlmMtd: 'Settlement method. INDA: the receiving bank debits the sender\'s account it holds. INGA: the sending bank credits the receiver\'s account it holds. COVE: a separate cover payment moves the money.',
+    CdtTrfTxInf: 'Credit transfer transaction information: the payment itself.',
+    PmtId: 'The payment\'s references.',
+    InstrId: 'The sending bank\'s own reference for this instruction. It can change at each step.',
+    EndToEndId: 'The payer\'s reference, such as an invoice number, passed unchanged all the way to the payee.',
+    UETR: 'Unique end-to-end transaction reference: a lowercase UUID that stays the same along the whole chain and is used to track the payment on Swift gpi.',
+    IntrBkSttlmAmt: 'The amount the banks settle between themselves. The Ccy attribute gives the currency.',
+    IntrBkSttlmDt: 'The date the banks settle.',
+    ChrgBr: 'Charge bearer: who pays the fees. DEBT the payer (MT103 OUR), CRED the payee (BEN), SHAR shared (SHA).',
+    InstgAgt: 'Instructing agent: the bank sending this message.',
+    InstdAgt: 'Instructed agent: the bank receiving this message.',
+    FinInstnId: 'Financial institution identification: how the bank is identified, usually by BIC.',
+    BICFI: 'The bank\'s BIC, its address on the Swift network: 8 or 11 characters.',
+    Dbtr: 'Debtor: the person or company paying (A).',
+    Cdtr: 'Creditor: the person or company being paid (B).',
+    Nm: 'Name.',
+    PstlAdr: 'Postal address, given in structured fields so screening and processing can be automated.',
+    StrtNm: 'Street name.',
+    BldgNb: 'Building number.',
+    PstCd: 'Postcode.',
+    TwnNm: 'Town name. Required in structured and hybrid addresses.',
+    Ctry: 'Country: a two-letter ISO code such as GB or DE. "UK" is not a valid code.',
+    DbtrAcct: 'The debtor\'s account.',
+    CdtrAcct: 'The creditor\'s account.',
+    Id: 'Identification.',
+    IBAN: 'International Bank Account Number: country code, two check digits and the account details, with no spaces.',
+    DbtrAgt: 'Debtor agent: A\'s bank.',
+    CdtrAgt: 'Creditor agent: B\'s bank.',
+    RmtInf: 'Remittance information: what the payment is for.',
+    Ustrd: 'Unstructured remittance text, such as an invoice number.'
+  };
+
+  const pre = document.getElementById('xml');
+  const explain = document.getElementById('explain');
+
+  function select(name) {
+    document.querySelectorAll('.t').forEach(t => t.classList.toggle('sel', t.dataset.name === name));
+    explain.replaceChildren(el('h3', null, name), el('p', null, FIELDS[name]));
+  }
+
+  function renderXml(text) {
+    const nodes = [];
+    const tokens = text.match(/<[^>]+>|[^<]+/g) || [];
+    for (const token of tokens) {
+      const m = token.match(/^<\/?([A-Za-z0-9]+)/);
+      if (m && FIELDS[m[1]]) {
+        const name = m[1];
+        const start = token.indexOf(name);
+        nodes.push(document.createTextNode(token.slice(0, start)));
+        const tag = el('span', 't', name);
+        tag.dataset.name = name;
+        tag.tabIndex = 0;
+        tag.setAttribute('role', 'button');
+        tag.addEventListener('click', () => select(name));
+        tag.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(name); } });
+        nodes.push(tag, document.createTextNode(token.slice(start + name.length)));
+      } else {
+        nodes.push(document.createTextNode(token));
+      }
+    }
+    pre.replaceChildren(...nodes);
+  }
+
+  fetch('/api/samples/valid-basic.xml')
+    .then(r => r.ok ? r.text() : Promise.reject())
+    .then(t => renderXml(t.replace(/<\?xml[^>]*>\s*/, '').replace(/<!--[\s\S]*?-->\s*/, '')))
+    .catch(() => { pre.textContent = 'The sample message could not be loaded. Try refreshing the page.'; });
+</script>
+</body>
+</html>
